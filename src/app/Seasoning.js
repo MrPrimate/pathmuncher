@@ -1,4 +1,4 @@
-import { EQUIPMENT_RENAME_MAP, RESTRICTED_EQUIPMENT, IGNORED_EQUIPMENT, IGNORED_EQUIPMENT_DISPLAY, GRANTED_ITEMS_LIST } from "../data/equipment.js";
+import { EQUIPMENT_RENAME_MAP, RESTRICTED_EQUIPMENT, IGNORED_EQUIPMENT, IGNORED_EQUIPMENT_DISPLAY, GRANTED_ITEMS_LIST, featureStrike, weaponDamageType } from "../data/equipment.js";
 import { FEAT_RENAME_MAP, IGNORED_FEATS, IGNORED_SPECIALS } from "../data/features.js";
 import { FEAT_SPELLCASTING } from "../data/spells.js";
 
@@ -101,6 +101,15 @@ export class Seasoning {
 
   static GRANTED_ITEMS_LIST() {
     return GRANTED_ITEMS_LIST;
+  }
+
+  /** Returns the feature Strike entry for a Pathbuilder weapon name in the current system. */
+  static FEATURE_STRIKE(pbName) {
+    return featureStrike(pbName, game.system.id);
+  }
+
+  static weaponDamageType(code) {
+    return weaponDamageType(code);
   }
 
   static getSizeValue(size) {

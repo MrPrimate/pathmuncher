@@ -381,6 +381,28 @@ export const GRANTED_ITEMS_LIST = [
   "Inventor Subterfuge Suit",
 ];
 
+// Pathbuilder exports these Strikes as weapons. The equipment compendium does not contain them.
+// effect: the name of the effect that gives the Strike (feat-effects pack).
+// damageFlag: the flag of the damage type ChoiceSet on that effect.
+// features: the features that give the Strike. One is sufficient.
+export const FEATURE_STRIKES = [
+  { pbName: "Solar Weapon", system: "sf2e", effect: "Effect: Solar Weapon", damageFlag: "solarWeaponDamageType" },
+  { pbName: "Solar Twin Weapon", system: "sf2e", effect: "Effect: Solar Weapon (Twin Weapons)", damageFlag: "damageType" },
+  { pbName: "Solar Flare", system: "sf2e", features: ["Solar Manifestations", "Solar Flare"] },
+];
+
+/** Returns the FEATURE_STRIKES entry for a Pathbuilder weapon name in a system. */
+export function featureStrike(pbName, systemId) {
+  return FEATURE_STRIKES.find((strike) => strike.pbName === pbName && strike.system === systemId);
+}
+
+const DAMAGE_TYPES = { B: "bludgeoning", P: "piercing", S: "slashing" };
+
+/** Converts a Pathbuilder damage code ("B", "P", "S") to a system damage type. */
+export function weaponDamageType(code) {
+  return DAMAGE_TYPES[String(code ?? "").trim().toUpperCase()];
+}
+
 export const RUNE_ITEM_MAP = {
   "Clan Dagger Blessing": "Bolka's Blessing",
   "Clan Dagger Blessing (Greater)": "Bolka's Blessing (Greater)",
