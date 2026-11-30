@@ -438,12 +438,45 @@ export class EquipmentBuilder {
     return itemData;
   }
 
+  /**
+   * Imports a weapon that is a feature Strike (Seasoning.FEATURE_STRIKE).
+   * Returns true if the weapon is settled. If false, the caller matches it as equipment.
+   */
+  async #createFeatureStrike(data, strike) {
+    if (!strike.effect) {
+      const feature = this.result.feats.find((f) => strike.features.includes(f.name));
+      if (!feature) return false;
+      data.settle(ParsedEntry.STATUS.INCLUDED, { itemId: feature._id, reason: `a Strike of ${feature.name}` });
+      return true;
+    }
+
+    const pack = game.packs.get(`${game.system.id}.feat-effects`);
+    const index = await pack?.getIndex();
+    const match = index?.find((i) => i.name === strike.effect);
+    if (!match) {
+      logger.warn(`Unable to find the effect for ${data.pbName}`, { strike, pack: pack?.collection });
+      return false;
+    }
+
+    const doc = await pack.getDocument(match._id);
+    const itemData = doc.toObject();
+    itemData._id = foundry.utils.randomID();
+    // Set the damage type first. The trait choices depend on it.
+    this.pm.presetChoice(itemData, strike.damageFlag, Seasoning.weaponDamageType(data.damageType));
+    await this.pm.addGrantedItems(itemData);
+    this.result.weapons.push(itemData);
+    data.settle(ParsedEntry.STATUS.CREATED, { itemId: itemData._id });
+    return true;
+  }
+
   async #generateWeaponItems() {
     for (const w of this.parsed.weapons) {
       if (Seasoning.IGNORED_EQUIPMENT().includes(w.pbName)) {
         w.settle(ParsedEntry.STATUS.IGNORED, { reason: "Pathbuilder only" });
         continue;
       }
+      const strike = Seasoning.FEATURE_STRIKE(w.pbName);
+      if (strike && await this.#createFeatureStrike(w, strike)) continue;
       await this.#createWeaponItem(w);
     }
   }
