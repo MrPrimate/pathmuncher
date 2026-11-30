@@ -46,4 +46,11 @@ describe("Pathmuncher.importOptionForItem", () => {
       assert.equal(Pathmuncher.importOptionForItem(item(type)), null, type);
     }
   });
+
+  it("replaces an effect only if the import created it", () => {
+    const effect = (flags) => ({ type: "effect", system: { slug: null }, flags });
+    assert.equal(Pathmuncher.importOptionForItem(effect({ pathmuncher: { imported: true } })), "addWeapons");
+    assert.equal(Pathmuncher.importOptionForItem(effect({})), null);
+    assert.equal(Pathmuncher.importOptionForItem(effect({ pathmuncher: { imported: false } })), null);
+  });
 });
