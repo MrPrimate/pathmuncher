@@ -1,6 +1,7 @@
 # Next up
 
-- Starfinder 2e: a solarian's Solar Weapon and Solar Twin Weapon are imported as the system's solar weapon effects, with the damage type from the build. Solar Flare is no longer reported as unmatched.
+- Starfinder 2e: a solarian's Solar Weapon and Solar Twin Weapon are imported as the system's solar weapon effects, with the damage type from the build. Solar Flare is no longer reported as unmatched. @mrpoptart
+- Fix: a choice left unanswered in the import's choices dialog, and answered when the system asked for it, was lost after the import. The system now also offers only the options the character can take.
 
 # 2.0.1
 

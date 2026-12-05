@@ -44,3 +44,56 @@ describe("ActorWriter.featBatches", () => {
     assert.deepEqual(ActorWriter.featBatches([]), []);
   });
 });
+
+const choiceSet = (flag, selection) => ({
+  key: "ChoiceSet", flag, ...(selection === undefined ? {} : { selection }),
+  choices: [{ value: "a", predicate: ["feat:x"] }, { value: "b" }],
+});
+
+describe("ActorWriter.creationRules", () => {
+  it("leaves out the rules applied after creation, and says where each kept rule came from", () => {
+    const rules = [{ key: "Strike" }, choiceSet("one", "a"), { key: "GrantItem", flag: "g" }, { key: "Note" }, choiceSet("two")];
+    const { rules: kept, indexes } = ActorWriter.creationRules(structuredClone(rules));
+    assert.deepEqual(kept.map((r) => r.key), ["ChoiceSet", "Note", "ChoiceSet"]);
+    assert.deepEqual(indexes, [1, 3, 4]);
+  });
+
+  it("drops the options' predicates of an answered ChoiceSet, and keeps those of an unanswered one", () => {
+    const { rules } = ActorWriter.creationRules([choiceSet("one", "a"), choiceSet("two"), choiceSet("three", null)]);
+    assert.equal(rules[0].choices[0].predicate, undefined, "answered");
+    assert.deepEqual(rules[1].choices[0].predicate, ["feat:x"], "unanswered");
+    assert.deepEqual(rules[2].choices[0].predicate, ["feat:x"], "null selection");
+  });
+});
+
+describe("ActorWriter.keepPromptedSelections", () => {
+  it("copies the answers given at the system's prompts into the rules to restore", () => {
+    // the Strike is left out on creation; the system asked for "two" and set its roll option
+    const rules = [{ key: "Strike" }, choiceSet("one", "a"), choiceSet("two")];
+    const created = [choiceSet("one", "a"), { ...choiceSet("two", "b"), rollOption: "two-option" }];
+    ActorWriter.keepPromptedSelections(rules, created, [1, 2]);
+    assert.equal(rules[2].selection, "b");
+    assert.equal(rules[2].rollOption, "two-option");
+    assert.deepEqual(rules[2].choices[0].predicate, ["feat:x"], "keeps the full rule's options");
+  });
+
+  it("does not change an answer the import gave, or a choice left unanswered", () => {
+    const rules = [choiceSet("one", "a"), choiceSet("two")];
+    ActorWriter.keepPromptedSelections(rules, [choiceSet("one", "b"), choiceSet("two")], [0, 1]);
+    assert.equal(rules[0].selection, "a");
+    assert.equal(rules[1].selection, undefined);
+  });
+
+  it("takes the flag the system gave a ChoiceSet without one", () => {
+    const rules = [{ key: "ChoiceSet", choices: [{ value: "b" }] }];
+    ActorWriter.keepPromptedSelections(rules, [{ key: "ChoiceSet", flag: "skilledHuman", selection: "b", choices: [] }], [0]);
+    assert.equal(rules[0].flag, "skilledHuman");
+  });
+
+  it("changes nothing when the created rules do not line up", () => {
+    const rules = [choiceSet("one")];
+    ActorWriter.keepPromptedSelections(rules, [choiceSet("one", "b"), { key: "Note" }], [0]);
+    ActorWriter.keepPromptedSelections(rules, undefined, [0]);
+    assert.equal(rules[0].selection, undefined);
+  });
+});

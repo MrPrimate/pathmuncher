@@ -56,6 +56,69 @@ export class ActorWriter {
     return batches;
   }
 
+  static #hasSelection(rule) {
+    return rule.selection !== undefined && rule.selection !== null;
+  }
+
+  /**
+   * The rules to create an item with, before its full rules are restored (#createAndUpdateItemsWithRuleRestore),
+   * and for each the index of the rule it came from. Rules the system would apply, or grant from,
+   * before the rest of the import is on the actor are left out. A ChoiceSet the import answered loses
+   * its options' predicates, which could hide the answer and make the system ask again (two copies of
+   * Specialty Crafting). One it did not answer keeps them, so the system asks with the options the
+   * actor can take.
+   */
+  static creationRules(rules) {
+    const kept = rules
+      .map((rule, index) => ({ rule, index }))
+      .filter(({ rule: r }) => {
+        const excludedKeys = ["ActiveEffectLike", "AdjustModifier", "Resistance", "Strike"].includes(r.key);
+        const grantItemWithFlags = ["GrantItem"].includes(r.key)
+          && (foundry.utils.hasProperty(r, "flag") || foundry.utils.getProperty(r, "pathmuncherImport"));
+        const objectSelection = ["ChoiceSet"].includes(r.key) && utils.isObject(r.selection);
+        return !excludedKeys && !grantItemWithFlags && !objectSelection;
+      });
+    return {
+      rules: kept.map(({ rule: r }) => {
+        if (r.key === "ChoiceSet") {
+          if ((utils.isString(r.choices) || utils.isObject(r.choices)) && r.choiceQueryResults) {
+            r.choices = r.choiceQueryResults;
+          }
+          if (Array.isArray(r.choices) && ActorWriter.#hasSelection(r)) {
+            r.choices = r.choices.map((c) => {
+              delete c.predicate;
+              return c;
+            });
+          }
+        }
+        if (r.pathmuncherImport) r.pathmuncherImport = undefined;
+        return r;
+      }),
+      indexes: kept.map(({ index }) => index),
+    };
+  }
+
+  /**
+   * Copies the answers the system asked for while creating an item into the rules that are about to
+   * replace its rules, so restoring them does not lose the answers. createdRules: the item's rules
+   * as created; indexes: for each, the index of its rule in rules (creationRules). Only ChoiceSets
+   * the import left unanswered take an answer.
+   */
+  static keepPromptedSelections(rules, createdRules, indexes) {
+    if (!Array.isArray(createdRules) || createdRules.length !== indexes.length) return rules;
+    createdRules.forEach((created, i) => {
+      const rule = rules[indexes[i]];
+      if (created?.key !== "ChoiceSet" || rule?.key !== "ChoiceSet") return;
+      if (ActorWriter.#hasSelection(rule) || !ActorWriter.#hasSelection(created)) return;
+      rule.selection = created.selection;
+      // the system sets a default flag, and a roll option naming the item chosen, along with the answer
+      for (const key of ["flag", "rollOption"]) {
+        if (created[key] !== undefined) rule[key] = created[key];
+      }
+    });
+    return rules;
+  }
+
   /** @param {Pathmuncher} pm  the import this works for, whose state it reads and adds to */
   constructor(pm) {
     this.pm = pm;
@@ -212,6 +275,8 @@ export class ActorWriter {
 
   async #createAndUpdateItemsWithRuleRestore(items) {
     const ruleUpdates = [];
+    // item id → the index in its full rules of each rule it is created with
+    const ruleIndexes = new Map();
 
     const newItems = foundry.utils.deepClone(items);
 
@@ -228,34 +293,19 @@ export class ActorWriter {
             }),
           },
         });
-        item.system.rules = item.system.rules
-          .filter((r) => {
-            const excludedKeys = ["ActiveEffectLike", "AdjustModifier", "Resistance", "Strike"].includes(r.key);
-            const grantItemWithFlags = ["GrantItem"].includes(r.key)
-              && (foundry.utils.hasProperty(r, "flag") || foundry.utils.getProperty(r, "pathmuncherImport"));
-            const objectSelection = ["ChoiceSet"].includes(r.key) && utils.isObject(r.selection);
-            return !excludedKeys && !grantItemWithFlags && !objectSelection;
-          })
-          .map((r) => {
-            if (r.key === "ChoiceSet") {
-              if ((utils.isString(r.choices) || utils.isObject(r.choices)) && r.choiceQueryResults) {
-                r.choices = r.choiceQueryResults;
-              }
-              if (Array.isArray(r.choices)) {
-                r.choices = r.choices.map((c) => {
-                  delete c.predicate;
-                  return c;
-                });
-              }
-            }
-            if (r.pathmuncherImport) r.pathmuncherImport = undefined;
-            return r;
-          });
+        const { rules, indexes } = ActorWriter.creationRules(item.system.rules);
+        item.system.rules = rules;
+        ruleIndexes.set(item._id, indexes);
       }
     }
 
     logger.debug(`Creating items ${newItems.map((i) => i.name).join(", ")}`, newItems);
-    await this.actor.createEmbeddedDocuments("Item", newItems, { keepId: true });
+    const created = await this.actor.createEmbeddedDocuments("Item", newItems, { keepId: true });
+    // the choices the import left unanswered were asked as the items were created: keep the answers
+    for (const update of ruleUpdates) {
+      const createdRules = created.find((doc) => doc.id === update._id)?._source.system.rules;
+      ActorWriter.keepPromptedSelections(update.system.rules, createdRules, ruleIndexes.get(update._id));
+    }
     logger.debug("Rule updates", ruleUpdates);
     await this.actor.updateEmbeddedDocuments("Item", ruleUpdates);
   }

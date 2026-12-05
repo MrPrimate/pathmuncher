@@ -121,4 +121,31 @@
     await pmt.importBuild(actor, exportJson, { resolveUnansweredChoices });
     t.equal(solarWeapons(actor).length, 1, "one effect after a re-import");
   });
+
+  test("sf2e: a solar weapon whose choices are left unanswered is asked for them, and has its Strike", async (t) => {
+    const exportJson = starbuilder({
+      name: "Solarian", className: "Solarian", ancestry: "Human", heritage: "Skilled Human", background: "Outlaw",
+      weapons: [["Solar Weapon", "S"]],
+    });
+    await pmt.useBuildVariants(t, exportJson.build);
+    const prompts = pmt.answerPrompts(t, exportJson.build);
+    // what the system offers at each of the effect's prompts
+    const offered = [];
+    const hook = Hooks.on("renderApplicationV2", (app) => {
+      if (app.item?.name === "Effect: Solar Weapon" && Array.isArray(app.choices)) offered.push(app.choices.map((c) => c.value));
+    });
+    t.cleanup(() => Hooks.off("renderApplicationV2", hook));
+    const actor = await pmt.actor(t, "sf2e solarian unanswered");
+
+    await pmt.importBuild(actor, exportJson, { resolveUnansweredChoices: () => ({}) });
+
+    t.equal(prompts.filter((p) => p.item === "Effect: Solar Weapon").length, 3, "two traits and the weapon group asked");
+    t.ok(offered.length > 0 && !offered[0].includes("agile"), "agile needs Twin Weapons");
+    const effect = actor.itemTypes.effect.find((e) => e.name === "Effect: Solar Weapon");
+    const selections = effect?.flags.sf2e.rulesSelections ?? {};
+    t.ok(selections.traitOne && selections.weaponGroup, `answers kept: ${JSON.stringify(selections)}`);
+    const strike = actor.system.actions.find((a) => a.slug === "solar-weapon");
+    t.ok(strike, "solar weapon Strike");
+    t.equal(strike?.item.system.group, selections.weaponGroup, "the Strike's group");
+  });
 })();

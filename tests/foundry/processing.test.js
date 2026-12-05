@@ -324,6 +324,24 @@
     t.equal(selection(actor, "Surki Weapon Familiarity", "weapon"), "battle-axe", "weapon");
     t.equal(selection(actor, "Grand Metamorphosis", "evolution"), "digging-wedge", "evolution");
   });
+
+  test("processing: a choice left unanswered is asked as the item is created, and the answer is kept", async (t) => {
+    // the import restores each item's full rules after creating it, which used to drop these answers
+    const exportJson = surkiChampion();
+    await pmt.useBuildVariants(t, exportJson.build);
+    const prompts = pmt.answerPrompts(t, exportJson.build);
+    const actor = await pmt.actor(t, "prompted choices");
+
+    await pmt.importBuild(actor, exportJson, { resolveUnansweredChoices: () => ({}) });
+
+    const asked = prompts.map((p) => p.item);
+    for (const [name, flag] of [["Surki Weapon Familiarity", "weapon"], ["Grand Metamorphosis", "evolution"]]) {
+      t.ok(asked.includes(name), `${name} prompted`);
+      t.ok(selection(actor, name, flag), `${name} ${flag} kept`);
+      const rule = actor.items.find((i) => i.name.startsWith(name)).system.rules.find((r) => r.key === "ChoiceSet" && r.flag === flag);
+      t.equal(rule?.selection, selection(actor, name, flag), `${name} ${flag} on the rule`);
+    }
+  });
   // imports a generated build, answering nothing, and returns the actor and the names of the items asked about
   const importGenerated = async (t, name) => {
     const exportJson = foundry.utils.deepClone(globalThis.__pmtGenerated[name]);
