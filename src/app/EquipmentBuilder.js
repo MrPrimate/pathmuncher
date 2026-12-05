@@ -464,6 +464,8 @@ export class EquipmentBuilder {
     // Set the damage type first. The trait choices depend on it.
     this.pm.presetChoice(itemData, strike.damageFlag, Seasoning.weaponDamageType(data.damageType));
     await this.pm.addGrantedItems(itemData);
+    // A re-import with weapons replaces only effects that have this flag.
+    foundry.utils.setProperty(itemData, `flags.${CONSTANTS.FLAG_NAME}.featureStrike`, true);
     this.result.weapons.push(itemData);
     data.settle(ParsedEntry.STATUS.CREATED, { itemId: itemData._id });
     return true;

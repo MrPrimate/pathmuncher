@@ -47,10 +47,16 @@ describe("Pathmuncher.importOptionForItem", () => {
     }
   });
 
-  it("replaces an effect only if the import created it", () => {
+  it("replaces an effect with the weapons only if it is a feature Strike", () => {
     const effect = (flags) => ({ type: "effect", system: { slug: null }, flags });
-    assert.equal(Pathmuncher.importOptionForItem(effect({ pathmuncher: { imported: true } })), "addWeapons");
+    assert.equal(Pathmuncher.importOptionForItem(effect({ pathmuncher: { imported: true, featureStrike: true } })), "addWeapons");
     assert.equal(Pathmuncher.importOptionForItem(effect({})), null);
-    assert.equal(Pathmuncher.importOptionForItem(effect({ pathmuncher: { imported: false } })), null);
+    assert.equal(Pathmuncher.importOptionForItem(effect({ pathmuncher: { featureStrike: false } })), null);
+  });
+
+  it("does not replace an effect that a feat granted", () => {
+    // For example "Spell Effect: Light" from Brightsoul. The import flags it as imported.
+    const granted = { type: "effect", system: { slug: null }, flags: { pathmuncher: { imported: true } } };
+    assert.equal(Pathmuncher.importOptionForItem(granted), null);
   });
 });

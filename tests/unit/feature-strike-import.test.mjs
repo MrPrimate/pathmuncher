@@ -74,6 +74,11 @@ describe("import of a solarian's weapons", () => {
     assert.deepEqual(pm.getImportReport().find((g) => g.type === "weapon")?.names ?? [], []);
   });
 
+  it("flags each effect as a feature Strike", async () => {
+    const pm = await importWeapons(["Solar Manifestations", "Twin Weapons"]);
+    assert.deepEqual(pm.result.weapons.map((w) => w.flags.pathmuncher.featureStrike), [true, true]);
+  });
+
   it("gives each effect a new id", async () => {
     const pm = await importWeapons(["Solar Manifestations", "Twin Weapons"]);
     const ids = pm.result.weapons.map((w) => w._id);
