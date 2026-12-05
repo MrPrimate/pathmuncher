@@ -15,6 +15,12 @@ reuses ids, so the ones taken from issues are not necessarily the characters fir
 | `mythic-sorcerer12.json` | Goblin Sorcerer 12 | Mythic rules: Acrobat's Calling (only in specials, with the Rewrite Fate it grants), mythic feats at 2 to 10 including Mythic Magic (its own spellcasting entry, left empty: Pathbuilder offers no spells for it) and a destiny (Wildspell Dedication, with Spellsurge under an unassigned focus tradition) at 12 | built in Pathbuilder 2e Web v111, 2026-10-14, from `generated/sorcerer-01` at level 12 with Show Mythic options on |
 | `jack-necromancer9.json` | Skeleton Necromancer 9 | Grim Fascination's choice only in specials, under Pathbuilder's name ("Bone Fascination" for pf2e's "Bone"); spellbook spells prepared in higher slots (Fear at rank 3); Veil, a remastered name; Free Archetype | Jack, 2026-10-07 (no export id) |
 
+## System items (`system/`)
+
+Items from the sf2e system, version 1.7.1 (`packs/sf2e/feat-effects`). They contain only the
+fields the import reads: `_id`, `name`, `type`, `system.level` and `system.rules`.
+`tests/unit/feature-strike-import.test.mjs` uses them.
+
 ## Generated builds (`generated/`)
 
 Builds made in the Pathbuilder web app (v111, remaster on, all books), all of them legal: Pathbuilder

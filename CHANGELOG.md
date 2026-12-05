@@ -1,5 +1,7 @@
 # Next up
 
+- Starfinder 2e: a solarian's Solar Weapon and Solar Twin Weapon are imported as the system's solar weapon effects, with the damage type from the build. Solar Flare is no longer reported as unmatched.
+
 # 2.0.1
 
 - Fix: importing a character with a mythic calling failed when the world had mythic rules enabled.

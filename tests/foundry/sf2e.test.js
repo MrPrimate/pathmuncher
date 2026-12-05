@@ -17,9 +17,10 @@
       attributes: { ancestryhp: 8, classhp: 8, bonushp: 0, bonushpPerLevel: 0, speed: 25, speedBonus: 0 },
       proficiencies: {}, mods: {}, feats: [], specials: [], lores: [], equipmentContainers: {}, equipment,
       specificProficiencies: { trained: [], expert: [], master: [], legendary: [] },
-      weapons: weapons.map((weapon) => ({
+      // A weapon is a name or [name, damageType].
+      weapons: weapons.map((weapon) => [weapon].flat()).map(([weapon, damageType = "P"]) => ({
         name: weapon, qty: 1, prof: "simple", die: "", pot: 0, str: "", mat: null, display: weapon, runes: [],
-        damageType: "P", attack: 0, damageBonus: 0, extraDamage: [], increasedDice: false, isInventor: false, grade: "",
+        damageType, attack: 0, damageBonus: 0, extraDamage: [], increasedDice: false, isInventor: false, grade: "",
       })),
       money: { cp: 0, sp: 0, gp: 0, pp: 0 }, armor: [], spellCasters: [], focusPoints: 0, focus: {}, formula: [],
       acTotal: {}, pets: [], familiars: [],
@@ -32,6 +33,7 @@
     return `${i.name} x${i.quantity} ${i.uses.value}/${i.uses.max}${material}`;
   }).sort();
   const unmatchedEquipment = (pm) => pm.getImportReport().find((g) => g.type === "equipment")?.names ?? [];
+  const unmatchedWeapons = (pm) => pm.getImportReport().find((g) => g.type === "weapon")?.names ?? [];
 
   const importStarbuilder = async (t, label, exportJson, options = {}) => {
     await pmt.useBuildVariants(t, exportJson.build);
@@ -88,5 +90,35 @@
       "Projectile Ammo x20 1/1",
     ], "ammunition");
     t.deepEqual(unmatchedEquipment(pm), [], "not reported");
+  });
+
+  test("sf2e: a solarian's solar weapon and flare are the system's Strikes, not unmatched weapons", async (t) => {
+    // Pathbuilder exports both Strikes as weapons.
+    const exportJson = starbuilder({
+      name: "Solarian", className: "Solarian", ancestry: "Human", heritage: "Skilled Human", background: "Outlaw",
+      weapons: [["Solar Weapon", "S"], "Solar Flare"],
+    });
+    // Answers the weapon group and the two traits. Pathbuilder does not export them.
+    const resolveUnansweredChoices = (asked) => {
+      const wanted = ["hammer", "trip", "shove"];
+      return Object.fromEntries(asked.map(({ id, choices }) => {
+        const pick = wanted.findIndex((value) => choices.some((c) => c.value === value));
+        return [id, pick === -1 ? undefined : wanted.splice(pick, 1)[0]];
+      }));
+    };
+    const solarWeapons = (actor) => actor.itemTypes.effect.filter((e) => e.name.startsWith("Effect: Solar Weapon"));
+    const strikes = (actor) => actor.system.actions.map((a) => a.slug);
+
+    const { actor, pm } = await importStarbuilder(t, "sf2e solarian", exportJson, { resolveUnansweredChoices });
+
+    t.deepEqual(unmatchedWeapons(pm), [], "not reported");
+    t.equal(solarWeapons(actor).length, 1, "the solar weapon's effect");
+    t.equal(solarWeapons(actor)[0]?.flags.sf2e.rulesSelections.solarWeaponDamageType, "slashing", "damage type from the build");
+    t.equal(actor.itemTypes.weapon.length, 0, "no weapon items");
+    t.ok(strikes(actor).includes("solar-weapon"), "solar weapon Strike");
+    t.ok(strikes(actor).includes("solar-flare"), "solar flare Strike");
+
+    await pmt.importBuild(actor, exportJson, { resolveUnansweredChoices });
+    t.equal(solarWeapons(actor).length, 1, "one effect after a re-import");
   });
 })();

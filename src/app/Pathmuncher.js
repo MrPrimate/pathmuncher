@@ -86,6 +86,8 @@ export class Pathmuncher {
     this.promptRules = {};
     // choices the build doesn't answer, asked together once processing ends (options.resolveUnansweredChoices)
     this.unansweredChoices = [];
+    // ChoiceSet rules that presetChoice answered
+    this.presetChoices = new WeakSet();
     // the choices the build doesn't settle, however they are answered: { key, base, documentId, flag }
     this.openChoices = [];
     this.allFeatureRules = {};
@@ -1142,6 +1144,21 @@ export class Pathmuncher {
     return true;
   }
 
+  /**
+   * Sets the selection of an item's ChoiceSet. Call it before addGrantedItems reads the item.
+   * The import does not ask for this choice.
+   * Returns false if the ChoiceSet does not offer the value.
+   */
+  presetChoice(document, flag, value) {
+    const ruleEntry = (document.system?.rules ?? []).find((r) => r.key === "ChoiceSet" && r.flag === flag);
+    if (!ruleEntry || !Array.isArray(ruleEntry.choices) || !ruleEntry.choices.some((c) => c.value === value)) return false;
+    ruleEntry.selection = value;
+    foundry.utils.setProperty(document, `flags.${game.system.id}.rulesSelections.${flag}`, value);
+    if (ruleEntry.actorFlag) foundry.utils.setProperty(this.result.character, `flags.${game.system.id}.${flag}`, value);
+    this.presetChoices.add(ruleEntry);
+    return true;
+  }
+
   /** The item a choice names, for its description: its value, or for slugs (a weapon's) the equipment of that name. */
   #choiceUuid(ruleEntry, value, label) {
     if (Pathmuncher.isUuid(value)) return value;
@@ -1518,6 +1535,12 @@ export class Pathmuncher {
       }
       if (NO_AUTO_CHOICE().includes(document.name)) {
         logger.debug(`Deliberately skipping ${document.name} auto choice detection`);
+        addRuleToKeep(ruleEntry);
+        continue;
+      }
+      if (this.presetChoices.has(ruleEntry)) {
+        logger.debug(`Keeping the preset choice of ${document.name}`, ruleEntry);
+        this.autoAddedFeatureRules[document._id].push(ruleEntry);
         addRuleToKeep(ruleEntry);
         continue;
       }

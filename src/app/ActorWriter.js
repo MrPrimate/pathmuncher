@@ -91,7 +91,7 @@ export class ActorWriter {
 
   /**
    * The import option that replaces this kind of item, or null for items an import never touches
-   * (effects, conditions and any other type pathmuncher does not create).
+   * (conditions, effects other than feature Strikes, and any other type pathmuncher does not create).
    */
   static IMPORT_OPTION_BY_ITEM_TYPE = {
     treasure: "addTreasure",
@@ -117,6 +117,10 @@ export class ActorWriter {
 
   static importOptionForItem(item) {
     if (item.type === "treasure" && ActorWriter.COIN_SLUGS.includes(item.system?.slug)) return "addMoney";
+    // Replace an effect only if it is a feature Strike. Feats can also grant effects.
+    if (item.type === "effect") {
+      return foundry.utils.getProperty(item, `flags.${CONSTANTS.FLAG_NAME}.featureStrike`) === true ? "addWeapons" : null;
+    }
     return ActorWriter.IMPORT_OPTION_BY_ITEM_TYPE[item.type] ?? null;
   }
 
