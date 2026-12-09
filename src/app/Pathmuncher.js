@@ -265,7 +265,7 @@ export class Pathmuncher {
     let jsonData;
     try {
       jsonData = await foundry.utils.fetchJsonWithTimeout(
-        `https://pathbuilder2e.com/json.php?id=${pathbuilderId}`,
+        `https://pathbuilder2e.com/json.php?id=${encodeURIComponent(String(pathbuilderId).trim())}`,
       );
     } catch (error) {
       logger.error("Unable to fetch from Pathbuilder", { pathbuilderId, error });

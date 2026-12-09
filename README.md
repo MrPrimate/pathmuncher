@@ -14,7 +14,7 @@ Import characters from Pathbuilder (or Hephaistos 2E) to Foundry Pathfinder 2e/S
 1. Build your character in [Pathbuilder(https://pathbuilder2e.com/)].
 2. Export your character using "Export JSON" from Pathbuilder via the burger menu
 3. Click the Pathmuncher icon in the characters title bar.
-4. Enter the 6 digit user ID number from the pathbuilder in the bottom section
+4. Enter the export ID from Pathbuilder (a 6 character code such as `FSC5MA`; older numeric IDs still work) in the bottom section
 5. Import the character.
 
 ## About
