@@ -1,5 +1,9 @@
 # Next up
 
+# 2.1.0
+
+- support upcoming changes to pathbuilder ids.
+
 # 2.0.2
 
 - Starfinder 2e: a solarian's Solar Weapon and Solar Twin Weapon are imported as the system's solar weapon effects, with the damage type from the build. Solar Flare is no longer reported as unmatched. @mrpoptart
