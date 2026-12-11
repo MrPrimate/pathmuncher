@@ -14,12 +14,12 @@ jobs:
 
     strategy:
       matrix:
-        node-version: [22.x]
+        node-version: [26.x]
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
     - name: Use Node.js ${{ matrix.node-version }}
-      uses: actions/setup-node@v4
+      uses: actions/setup-node@v7
       with:
         node-version: ${{ matrix.node-version }}
     - run: npm ci
@@ -30,7 +30,10 @@ jobs:
     needs: test
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 26.x
     - name: Get Version              # Run the script that returns the version from `module.json`
       shell: bash
       id: get-version
@@ -38,7 +41,7 @@ jobs:
     - name: Build module.json
       run: node ./.github/workflows/build-module-json.js | jq . > module.json
     - run: npm ci
-    - name: Webpack
+    - name: Vite
       run: npm run build
     - name: Create Release Zip
       run: zip -r ./pathmuncher.zip module.json dist data templates css lang LICENSE.md       # Add folders/files here
